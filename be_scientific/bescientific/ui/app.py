@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 
 from kivy.clock import Clock
 from kivymd.app import MDApp
@@ -39,6 +40,9 @@ class BeScientificApp(MDApp):
         self.api_key: str | None = None
         self.sync_worker: SyncWorker | None = None
         self.sync_enabled = False
+        self.parent_dashboard_authorized = False
+        self._learning_started_at: float | None = None
+        self._learning_route: str | None = None
 
     # ----------------------------------------------------------------- build
     def build(self):
@@ -80,17 +84,56 @@ class BeScientificApp(MDApp):
         self.sync_worker.start()
 
     def on_stop(self):
+        self._flush_learning_time()
         if self.sync_worker:
             self.sync_worker.stop()
         self.db.close()
+
+    def on_pause(self):
+        self._flush_learning_time()
+        return True
+
+    def on_resume(self):
+        self._start_learning_time(self.root.current if self.root else None)
 
     # ------------------------------------------------------------- helpers
     def tr(self, key: str, **fmt) -> str:
         return t(key, self.lang, **fmt)
 
     def go(self, screen: str, direction: str = "left"):
+        self._flush_learning_time()
+        if screen != "teacher":
+            self.parent_dashboard_authorized = False
         self.root.transition.direction = direction
         self.root.current = screen
+        self._start_learning_time(screen)
+
+    def _start_learning_time(self, screen: str | None):
+        if self.student_id is not None and screen in {"science", "quiz", "lab"}:
+            self._learning_route = screen
+            self._learning_started_at = time.monotonic()
+        else:
+            self._learning_route = None
+            self._learning_started_at = None
+
+    def _flush_learning_time(self):
+        started = self._learning_started_at
+        route = self._learning_route
+        self._learning_started_at = None
+        self._learning_route = None
+        if started is None or route is None or self.student_id is None:
+            return
+        remaining = int(time.monotonic() - started)
+        student = self.db.get_student(self.student_id)
+        while remaining:
+            segment = min(remaining, 1800)
+            self.db.record_learning_time(
+                self.student_id, segment, route,
+                self.current_subject, class_level=student["class_level"],
+            )
+            remaining -= segment
+        if self.sync_worker:
+            self.sync_worker.trigger()
 
     def set_lang(self, code: str, persist: bool = False):
         self.lang = code

@@ -463,6 +463,22 @@ class ProgressScreen(BaseScreen):
         box.add_widget(scroll)
         stats = a.db.get_stats(a.student_id)
         col.add_widget(_label(a.tr("xp_label", xp=stats["xp"], level=level_for_xp(stats["xp"])), "Subtitle1"))
+        report = a.db.student_analytics(a.student_id, a.lang)
+        col.add_widget(_label(
+            f"{report['chapters_completed']} / {report['chapter_count']} "
+            + ("अध्याय पूरे" if a.lang == "hi" else "chapters completed")
+            + f"  ·  {report['concepts_learned']} "
+            + ("अवधारणाएँ सीखी" if a.lang == "hi" else "concepts learned"),
+            "Subtitle1",
+        ))
+        col.add_widget(_label(
+            f"{report['today_time_seconds'] // 60} / "
+            f"{report['daily_goal_minutes']} "
+            + ("मिनट आज" if a.lang == "hi" else "minutes today")
+            + f"  ·  {report['learning_streak']} "
+            + ("दिन की लय" if a.lang == "hi" else "day streak"),
+            "Body1",
+        ))
         mastery = a.db.all_mastery(a.student_id)
         if not any(n for _, n in mastery.values()):
             col.add_widget(_label(a.tr("no_data"), "Body1"))
@@ -481,18 +497,167 @@ class TeacherScreen(BaseScreen):
         a = _app()
         scroll, col = _scroll_column(spacing=dp(8))
         box.add_widget(scroll)
-        rows = a.db.class_summary()
-        if not rows:
-            col.add_widget(_label(a.tr("no_data"), "Body1"))
-        for r in sorted(rows, key=lambda r: (r["avg"] is None, r["avg"] if r["avg"] is not None else 0)):
-            card = MDCard(orientation="vertical", padding=dp(10), size_hint_y=None, height=dp(92),
-                          radius=[dp(10)], elevation=1)
-            avg = "-" if r["avg"] is None else f"{round(r['avg'] * 100)}%"
-            card.add_widget(_label(f"{r['name']} (Class {r['class_level']})  -  {a.tr('avg_mastery')}: {avg}",
-                                   "Subtitle1"))
-            if r["weakest"] and r["avg"] is not None and r["avg"] < 0.6:
-                card.add_widget(_label(a.tr("needs_help", skill=a.tr(SKILLS[r["weakest"]].name_key)), "Caption"))
-            elif r["avg"] is not None:
-                card.add_widget(_label(a.tr("on_track"), "Caption"))
-            card.add_widget(_label(a.tr("attempts", n=r["attempts"]), "Caption"))
-            col.add_widget(card)
+        if not a.parent_dashboard_authorized:
+            self._build_access_gate(col)
+            return
+
+        report = a.db.student_analytics(a.student_id, a.lang)
+        col.add_widget(_label(
+            ("डैशबोर्ड · " if a.lang == "hi" else "Parent / teacher dashboard · ")
+            + report["student_name"],
+            "H6",
+        ))
+        col.add_widget(_label(
+            "केवल चुने गए विद्यार्थी की स्थानीय रिपोर्ट।" if a.lang == "hi"
+            else "Local report for the currently selected student only.",
+            "Body1",
+        ))
+        summaries = (
+            ("अध्याय पूरे" if a.lang == "hi" else "Chapters completed",
+             f"{report['chapters_completed']} / {report['chapter_count']}"),
+            ("सीखी अवधारणाएँ" if a.lang == "hi" else "Concepts learned",
+             str(report["concepts_learned"])),
+            ("अभ्यास पूरे / किए" if a.lang == "hi" else "Practicals complete / attempted",
+             f"{report['practical_activities_completed']} / "
+             f"{report['practical_activities_attempted']}"),
+            ("क्विज़ सटीकता" if a.lang == "hi" else "Quiz accuracy",
+             "—" if report["quiz_accuracy"]["percentage"] is None else
+             f"{report['quiz_accuracy']['percentage']:g}%"),
+            ("सीखने का समय" if a.lang == "hi" else "Learning time",
+             f"{report['time_spent_seconds'] // 60} min"),
+        )
+        for title, value in summaries:
+            col.add_widget(_label(f"{title}: {value}", "Subtitle1"))
+
+        col.add_widget(_label(
+            "दैनिक लक्ष्य" if a.lang == "hi" else "Daily goal",
+            "H6",
+        ))
+        col.add_widget(_label(
+            f"{report['today_time_seconds'] // 60} / "
+            f"{report['daily_goal_minutes']} "
+            + ("मिनट" if a.lang == "hi" else "minutes"),
+            "Body1",
+        ))
+        for minutes in (10, 20, 30):
+            col.add_widget(MDRaisedButton(
+                text=f"{minutes} " + ("मिनट" if a.lang == "hi" else "min"),
+                on_release=lambda *_args, value=minutes: self._set_goal(value),
+            ))
+
+        col.add_widget(_label(
+            "विषय प्रगति" if a.lang == "hi" else "Subject progress",
+            "H6",
+        ))
+        for subject in report["subject_progress"]:
+            col.add_widget(_label(
+                f"{subject['subject_name']}: {subject['completed']} / "
+                f"{subject['chapter_count']} "
+                f"({subject['completion_percentage']:g}%)",
+                "Body1",
+            ))
+        col.add_widget(_label(
+            "अवधारणाएँ दोहराएँ" if a.lang == "hi" else "Concepts to reinforce",
+            "H6",
+        ))
+        concepts = report["concepts_requiring_revision"][:6]
+        for concept in concepts:
+            col.add_widget(_label(concept["objective"], "Body1"))
+        if not concepts:
+            col.add_widget(_label(
+                "अभी दोहराने की कोई अवधारणा नहीं।" if a.lang == "hi"
+                else "No concepts currently need revision.",
+                "Body1",
+            ))
+        col.add_widget(_label(
+            "सुझाव" if a.lang == "hi" else "Recommendations",
+            "H6",
+        ))
+        for item in report["recommendations"][:6]:
+            col.add_widget(_label(item["title"], "Body1"))
+        col.add_widget(_label(
+            "हाल की गतिविधियाँ" if a.lang == "hi" else "Recent activities",
+            "H6",
+        ))
+        for activity in report["recent_activities"][:8]:
+            title = activity["chapter_title"] or activity["activity_type"]
+            col.add_widget(_label(
+                f"{title} · {activity['occurred_at'][:16]}",
+                "Body1",
+            ))
+        col.add_widget(MDRaisedButton(
+            text="लॉक करें" if a.lang == "hi" else "Lock dashboard",
+            on_release=lambda *_: self._lock(),
+        ))
+
+    def _build_access_gate(self, col):
+        a = _app()
+        configured = a.db.parent_pin_configured(a.student_id)
+        col.add_widget(_label(
+            "माता-पिता / शिक्षक प्रवेश" if a.lang == "hi"
+            else "Parent / teacher access",
+            "H6",
+        ))
+        col.add_widget(_label(
+            "इस डिवाइस पर 4–12 अंकों का PIN बनाएँ।" if a.lang == "hi"
+            else "Create a 4–12 digit PIN for access on this device.",
+            "Body1",
+        ))
+        self.pin_field = MDTextField(
+            hint_text="PIN डालें" if a.lang == "hi" else
+            "Enter parent PIN" if configured else "Create parent PIN",
+            input_filter="int",
+            password=True,
+        )
+        col.add_widget(self.pin_field)
+        self.pin_confirm_field = None
+        if not configured:
+            self.pin_confirm_field = MDTextField(
+                hint_text="PIN दोहराएँ" if a.lang == "hi" else "Confirm parent PIN",
+                input_filter="int",
+                password=True,
+            )
+            col.add_widget(self.pin_confirm_field)
+        self.pin_error = _label("", "Body1")
+        col.add_widget(self.pin_error)
+        col.add_widget(MDRaisedButton(
+            text=("खोलें" if a.lang == "hi" else "Unlock dashboard")
+            if configured else
+            ("PIN बनाएँ" if a.lang == "hi" else "Set PIN and continue"),
+            on_release=lambda *_: self._unlock(),
+        ))
+
+    def _unlock(self):
+        a = _app()
+        pin = (self.pin_field.text or "").strip()
+        try:
+            if a.db.parent_pin_configured(a.student_id):
+                if not a.db.verify_parent_pin(a.student_id, pin):
+                    self.pin_error.text = (
+                        "PIN सही नहीं है।" if a.lang == "hi"
+                        else "PIN is incorrect or temporarily locked."
+                    )
+                    return
+            else:
+                confirmation = (self.pin_confirm_field.text or "").strip()
+                if pin != confirmation:
+                    self.pin_error.text = (
+                        "दोनों PIN मेल नहीं खाते।" if a.lang == "hi"
+                        else "The PIN entries do not match."
+                    )
+                    return
+                a.db.set_parent_pin(a.student_id, pin)
+        except ValueError as error:
+            self.pin_error.text = str(error)
+            return
+        a.parent_dashboard_authorized = True
+        self.on_pre_enter()
+
+    def _set_goal(self, minutes):
+        a = _app()
+        a.db.set_learning_goal(a.student_id, minutes)
+        self.on_pre_enter()
+
+    def _lock(self):
+        _app().parent_dashboard_authorized = False
+        self.on_pre_enter()

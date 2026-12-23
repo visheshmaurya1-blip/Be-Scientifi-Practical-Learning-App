@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -32,11 +34,44 @@ class MasteryIn(BaseModel):
     updated_at: str
 
 
+class RewardTransactionIn(BaseModel):
+    transaction_id: str = Field(min_length=1, max_length=36)
+    student_id: str = Field(min_length=1, max_length=36)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+    reward_type: str = Field(min_length=1, max_length=40)
+    xp: int = Field(ge=0)
+    coins: int = Field(ge=0)
+    details: str
+    created_at: str
+
+
+class LearningActivityIn(BaseModel):
+    id: str = Field(min_length=1, max_length=36)
+    student_id: str = Field(min_length=1, max_length=36)
+    activity_type: Literal[
+        "chapter_opened", "chapter_completed", "quiz_answered",
+        "chapter_read", "chapter_learned", "chapter_practice",
+        "chapter_knowledge_check", "chapter_assessment",
+        "practical_attempted", "practical_completed", "learning_time",
+    ]
+    class_level: int | None = Field(default=None, ge=1, le=6)
+    course_id: str | None = Field(default=None, max_length=64)
+    lesson_id: str | None = Field(default=None, max_length=120)
+    chapter_id: str | None = Field(default=None, max_length=180)
+    concept_id: str | None = Field(default=None, max_length=220)
+    activity_id: str | None = Field(default=None, max_length=180)
+    duration_seconds: int = Field(default=0, ge=0, le=1800)
+    result: Literal["correct", "incorrect", "incomplete"] | None = None
+    occurred_at: str = Field(min_length=1, max_length=40)
+
+
 class SyncIn(BaseModel):
     device_id: str = Field(min_length=1, max_length=36)
     students: list[StudentIn] = []
     events: list[EventIn] = []
     mastery: list[MasteryIn] = []
+    reward_transactions: list[RewardTransactionIn] = []
+    learning_activity_events: list[LearningActivityIn] = []
 
 
 class SyncOut(BaseModel):
@@ -44,6 +79,8 @@ class SyncOut(BaseModel):
     duplicate_events: int
     students: int
     mastery: int
+    accepted_rewards: int = 0
+    accepted_activities: int = 0
 
 
 class HintIn(BaseModel):

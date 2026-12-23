@@ -20,7 +20,7 @@ from bescientific.virtual_activities import (CLASS_1_VIRTUAL_ACTIVITIES,
                                              CLASS_6_VIRTUAL_OBJECTS)
 from bescientific.ui.theme import FONT_FILE, FONT_NAME, register_fonts
 from navigation.access import can_open
-from navigation.routes import STUDY
+from navigation.routes import BOOKS, READER, STUDY
 
 
 def test_class_one_ncert_core_courses_cover_all_book_units():
@@ -149,6 +149,8 @@ def test_class_two_ncert_core_courses_cover_all_book_units():
 
 def test_students_can_open_study_material():
     assert can_open(STUDY, "student")
+    assert can_open(BOOKS, "student")
+    assert can_open(READER, "student")
 
 
 def test_devanagari_font_is_registered_for_kivymd_nested_styles():

@@ -16,6 +16,15 @@ COINS_STREAK_5 = 5
 STARTING_LIVES = 3
 QUESTIONS_PER_RUN = 5
 XP_PER_LEVEL = 100
+CHAPTER_TASK_REWARDS = {
+    "read": (3, 1),
+    "learn": (5, 1),
+    "practice": (10, 2),
+    "knowledge_check": (10, 2),
+    "assessment": (15, 3),
+}
+CHAPTER_QUEST_BONUS = (20, 5)
+QUEST_TASKS = ("read", "learn", "practice", "knowledge_check", "assessment")
 
 BADGE_FIRST_WIN = "first_win"
 BADGE_STREAK_5 = "streak_5"
@@ -23,10 +32,18 @@ BADGE_STREAK_10 = "streak_10"
 BADGE_LEVEL_2 = "level_2"
 BADGE_QUIZ_ACE = "quiz_ace"          # 5/5 in a run
 BADGE_COMEBACK = "comeback"          # finish with 1 life left and score >= 60%
+BADGE_CURIOUS_EXPLORER = "curious_explorer"
+BADGE_MATH_MASTER = "math_master"
+BADGE_SCIENCE_DETECTIVE = "science_detective"
+BADGE_EXPERIMENT_CHAMPION = "experiment_champion"
+BADGE_READING_STAR = "reading_star"
+BADGE_CONSISTENT_LEARNER = "consistent_learner"
 
 ALL_BADGES = (
     BADGE_FIRST_WIN, BADGE_STREAK_5, BADGE_STREAK_10,
     BADGE_LEVEL_2, BADGE_QUIZ_ACE, BADGE_COMEBACK,
+    BADGE_CURIOUS_EXPLORER, BADGE_MATH_MASTER, BADGE_SCIENCE_DETECTIVE,
+    BADGE_EXPERIMENT_CHAMPION, BADGE_READING_STAR, BADGE_CONSISTENT_LEARNER,
 )
 
 

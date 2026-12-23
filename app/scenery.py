@@ -21,13 +21,13 @@ class ScenicBackground(FloatLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         with self.canvas:
-            Color(0.82, 0.90, 0.88, 1)
+            Color(0.92, 0.96, 1.0, 1)
             self._sky = Rectangle()
-            Color(0.74, 0.84, 0.78, 1)
+            Color(0.86, 0.91, 0.88, 1)
             self._distant_hills = [Ellipse(), Ellipse()]
-            Color(0.60, 0.76, 0.66, 1)
+            Color(0.78, 0.88, 0.81, 1)
             self._near_hills = [Ellipse(), Ellipse()]
-            Color(0.47, 0.66, 0.53, 1)
+            Color(0.70, 0.83, 0.73, 1)
             self._foreground = Rectangle()
         self.bind(pos=self._layout_fallback, size=self._layout_fallback)
         self._layout_fallback()

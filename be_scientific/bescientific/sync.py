@@ -33,7 +33,11 @@ class SyncClient:
 
     def sync_once(self) -> SyncResult:
         batch = self.db.unsynced_batch()
-        n = len(batch["students"]) + len(batch["events"]) + len(batch["mastery"])
+        n = (
+            len(batch["students"]) + len(batch["events"]) + len(batch["mastery"])
+            + len(batch.get("reward_transactions", []))
+            + len(batch.get("learning_activity_events", []))
+        )
         if n == 0:
             return SyncResult(True, 0)
         headers = {"X-API-Key": self.api_key} if self.api_key else {}
