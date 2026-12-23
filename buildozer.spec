@@ -5,7 +5,7 @@ package.domain = org.bescientific
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,ttf,json
 source.exclude_dirs = .git,.venv,venv,__pycache__,.pytest_cache,tests,be_scientific/tests,be_scientific/server,bescientific_backend,ai tutor and carriculum,components,models,screens,services,utils,.buildozer,bin,dist,build
-source.exclude_patterns = *.db,*.pyc,*.pyo,*.md,requirements*.txt,buildozer.spec
+source.exclude_patterns = *.db,*.pyc,*.pyo,*.md,requirements*.txt,buildozer.spec,Animated Medical Laboratory*
 version = 1.1.0
 icon.filename = %(source.dir)s/assets/be_scientific.png
 
